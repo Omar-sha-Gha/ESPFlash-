@@ -1,80 +1,89 @@
 <div align="center">
-  <img src="docs/icon.png" width="88" alt="">
-  <h1>ESPFlash</h1>
-  <p><strong>Flash an ESP32 or ESP8266 over USB from a single window.</strong></p>
-  <p>Windows x64 &nbsp; · &nbsp; macOS Intel &nbsp; · &nbsp; Apple Silicon</p>
-  <p><a href="#quick-start">Quick start</a> &nbsp; · &nbsp; <a href="#build">Build</a> &nbsp; · &nbsp; <a href="#troubleshooting">Troubleshooting</a> &nbsp; · &nbsp; <a href="LICENSE">MIT license</a></p>
+<img src="docs/icon.png" width="84" alt="">
+<h1>ESPFlash 2.0.2</h1>
+<p><strong>Check a firmware image, then flash it over USB or send it to an ESP32 over Wi-Fi.</strong></p>
+<p>Windows x64 · macOS Intel · Apple Silicon</p>
 </div>
 
-<p align="center">
-  <img src="docs/windows.png" width="482" alt="ESPFlash on Windows with a serial port picker, firmware drop area and Flash button">
-</p>
+<p align="center"><img src="docs/windows.png" width="440" alt="ESPFlash profile selection, GitHub release picker and firmware check"></p>
 
-ESPFlash detects your board, writes a local <code>.bin</code> image and checks the result with MD5. The app uses native Windows and macOS controls. No Python environment or command-line tools are required to flash a board.
+**Hardware preview.** Tested on Windows with simulated bootloaders and a local WebUpdate test server. No physical flash tests or Mac runtime tests have been performed. Use a spare board first. The Windows executable uses system DLLs only. The Mac apps target macOS 12+ and are ad hoc signed. Gatekeeper may block them. The source builds on the native platform using the instructions below.
 
-| Platform | Application | Minimum system |
+## 2.0.2 release candidate
+
+- Paste a public repository link, including a copied .git URL. If the latest stable release is missing or has no firmware, Fetch searches recent pre-releases and then the default branch. Explicit tag links stay on that release.
+- Drop a ZIP or browse for it. **Check firmware** can inspect a ZIP before connecting a board. Open **Show log** to see the contents. Connect the board and check again for compatibility.
+- The app selects a single USB serial device even if other Bluetooth ports are present. In the default ESP profile it automatically queries recognized Espressif USB and Uno R3 devices once per port selection, which can reset the board. **Detect** can retry. If multiple USB ports are present, select the intended port. Generic CP210x, CH340 and FTDI adapters do not identify the attached chip. Select the family and click **Detect**.
+
+### ZIP support
+
+ZIPs must contain compiled firmware. The app reads stored and deflated entries in memory and checks their CRC. It does not run build scripts or install dependencies. Source-only projects require a separate build for the intended board. Limits are 64 MiB for the archive, 64 MiB total extracted firmware, 128 firmware files and 10,000 entries. Password-protected firmware and nested ZIPs are unsupported.
+
+For ESP serial, prefer a complete merged image at offset zero. The checker looks for a single matching image. For split ESP32-family builds it can combine one bootloader.bin, partitions.bin or partition-table.bin, and application .bin in the same folder, with optional boot_app0.bin. Standard layouts only, with the table at 0x8000 and the first application at 0x10000. A merged write also erases gaps between components, including settings stored there. Back up first. A standalone app needs a known partition offset or a compatible Wi-Fi receiver. AVR and STM32 ZIPs should contain one matching .hex or .bin respectively. If several candidates match, extract the intended file manually.
+
+## Changes in 2.0.1
+
+- **Check firmware** remembers the SHA-256, profile, offset and serial device or Wi-Fi address for this session. ESP serial checks also compare reported chip information including the MAC when available. A change stops Flash until you run Check again. An adapter or network address cannot prove which physical board is attached.
+- Merged ESP32-family images must include a standard [partition table](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/partition-tables.html) at 0x8000. The checker validates bounds, alignment, overlap, the table MD5 when present and every populated app image. Custom table locations are unsupported. Flash blocks full erase with a standalone ESP32 application.
+
+## First update
+
+1. Select a profile. For serial boards, select the port that appears when you plug the board in. **Detect** resets an ESP or AVR and queries its bootloader. STM32 must already be in ROM UART mode.
+2. Drop a local image, browse, or paste a public GitHub link and click **Fetch**. Use a project you trust. The source ZIP of a project is not firmware.
+3. Click **Check firmware**. This runs the same validation as Flash without erasing or writing. It may reset the board and load a temporary ESP helper into RAM. Wi-Fi checks use the chip you selected and do not contact the board.
+4. Review **Show log** for the file SHA-256, device information and write range where available. Resolve mismatches before writing. Confirm the exact hardware, flash layout and any board-specific wiring or memory requirements with the firmware publisher.
+5. Click **Flash** or **Send update**. Keep power connected through the final result. A successful transfer does not guarantee a successful boot.
+
+> [!WARNING]
+> Back up important data first. Serial writes erase the affected pages or sectors, including unused bytes in the last sector. ESP full erase removes all settings, partitions and user data. Never interrupt an erase or write.
+
+## GitHub release picker
+
+Paste `owner/repository`, a public HTTPS repository URL, `/releases/latest`, a tagged release or an exact release download URL. For example, enter `wled/WLED` to browse release assets. Fetch lists .bin, .hex and .zip assets up to 64 MiB. Choose a file explicitly if there is more than one. Check or Flash downloads that asset into memory. The app validates the size and compares GitHub’s SHA-256 digest when provided. No downloaded file is executed on your computer.
+
+Use public GitHub repositories with simple ASCII path components and tags. Pre-release search covers ten recent releases. Default-branch results use the recursive Git tree listing and show up to 250 matches. Large trees may be truncated. Repository files may include unrelated examples or individual flash components. Check the full path and publisher before flashing. No private tokens or web-page scraping. GitHub may limit unauthenticated requests. A matching digest is an integrity check, not a publisher signature.
+
+## Board profiles
+
+| Profile | Firmware and connection | What is checked |
 | --- | --- | --- |
-| Windows x64 | **ESPFlash.exe** · portable | Windows 10 version 1703 |
-| Mac with an M-series chip | **ESPFlash.app** · arm64 | macOS 12 |
-| Mac with an Intel processor | **ESPFlash.app** · x86_64 | macOS 12 |
+| ESP serial | ESP32, S2, S3, C2, C3, C5, C6, H2 and additional targets in the supplied Espressif library · .bin | Image header, chip ID, available revision, segment bounds, XOR checksum, appended SHA-256 when present, boot or app offset and detected capacity |
+| ESP8266 serial | Classic 0xE9 ESP8266 .bin · 115200 baud | Legacy checksum and bounds only. This format lacks the extended chip ID. Other legacy image layouts may be rejected. |
+| Arduino Uno R3 | ATmega328P · STK500v1 at 115200 · 32,256 bytes | Bootloader-reported signature, HEX records, reset vector, page limit, readback |
+| Arduino Nano / Pro Mini | 328P old bootloader at 57600 or Nano Optiboot at 115200 · 30,720 bytes | Same AVR checks. Select the actual bootloader speed. |
+| Arduino Nano / Pro Mini 168 | ATmega168 at 19200 · 14,336 bytes | Same AVR checks |
+| STM32 UART | F030 C8, F103 C8/CB, F401 B/C or D/E, F411 C/E, F405/407 | ROM product ID, command support, initial stack and reset vectors, profile cap, sector erase and readback |
 
-> [!NOTE]
-> **1.0 preview** · Windows UI and simulated workflow tests passed. Physical board flashing and Mac launch testing are still pending. The Mac builds are ad hoc signed and Gatekeeper may block them.
+### ESP serial
 
-## Boards and controls
+Use a merged image at 0x0 or a bootloader at the address prescribed by the chip’s ROM. A standalone ESP-IDF application normally needs a 64 KiB-aligned app partition such as 0x10000. Set its actual address under **Advanced**. An app-only image requires an existing bootloader and partition table. Leave full erase off. This tool does not provision encrypted or secure-boot devices, validate signatures or write eFuses. Standalone data partitions and unrecognized binaries are intentionally rejected.
 
-- **Detect** reads the chip family, flash capacity, revision and MAC address when available.
-- **Advanced** keeps offsets, baud rate, full erase and verification settings out of the way until you need them.
-- **Show log** reveals the serial loader messages for troubleshooting.
+### Arduino
 
-The bundled Espressif loader supports ESP32, ESP32-S2, S3, C2, C3, C5, C6, H2 and ESP8266. Each operation runs on a worker thread, so the window stays responsive.
+Export the compiled sketch as Intel HEX without the bootloader. Use a USB serial adapter with automatic reset or tap Reset during connection. The bootloader signature cannot identify the exact board, clock or sketch pin mapping. These profiles exclude Uno R4, Mega, Leonardo, Nano Every and UPDI boards. A board programmed with Arduino IDE may instead be an ESP32. In that case choose ESP and export its .bin.
 
-## Quick start
+### STM32
 
-1. Connect the board with a USB data cable and select its serial port. **Detect** resets the board, loads the Espressif stub into RAM, reads available chip, revision, flash capacity and MAC details, then resets it. The details describe the last connection. The port is released between operations.
-2. Browse for one `.bin` or drop it on the window. The default **0x0** is for an image merged for that address. Check the firmware publisher's board model and address. The app does not validate image compatibility or authenticity.
-3. Open **Advanced** to change address or speed. Enter decimal bytes or hexadecimal with a `0x` prefix. Addresses must be 4 KiB sector aligned. Presets include `0x1000`, `0x8000` and `0x10000`. Collapsing Advanced keeps the selections. Baud starts at 115200. ESP8266 stays at 115200.
-4. **Flash** connects automatically. Writing replaces the sectors covered by the image. **Erase flash before writing** clears the entire chip, including settings, partitions and user data. Back up anything important first. Full erase requires confirmation. The file is read before erase, padded with up to three 0xFF bytes for four-byte alignment and checked against detected capacity.
-5. Leave USB connected until the final status appears. MD5 verification defaults to on and checks the written bytes. **Verified & Done** means the comparison passed. **Done · verification off** means verification was skipped. Press RESET if the board does not restart.
+Use the board documentation for the supported ROM UART pins, voltage and boot straps. Select system-memory boot, reset, then connect at 115200, 8E1. Reset into the bootloader again before a new operation if sync fails. Use a raw .bin linked at 0x08000000. The app overwrites from the flash base and erases only the covered sectors. It does not support ST-Link, USB DFU, protected devices or preserving a custom bootloader at that address. After a write, restore normal boot and reset.
+
+Conservative profile limits in KiB are F030 C8 64, F103 C8/CB 64, F401 B/C 128, F401 D/E 384, F411 C/E 256 and F405/407 512. Some parts share a product ID. Verify the actual part number and flash size yourself.
+
+## Wi-Fi updates
+
+The device must already run an [ESP32 WebUpdate-compatible receiver](https://github.com/espressif/arduino-esp32/tree/master/libraries/WebServer/examples/WebUpdate) with an OTA partition layout. USB is required for initial provisioning on a blank board. Select the matching Wi-Fi profile, enter a private IPv4 address or a .local hostname, optionally with a port, and choose a standalone ESP-IDF application .bin. Example URL `http://board.local/update`. An omitted scheme defaults to HTTP and an omitted path becomes /update.
+
+The app posts multipart form data in field `update`. HTTPS uses normal system certificate checks. Use plain HTTP only on an isolated trusted network. The app sends no passwords and follows no OTA redirects. Only explicit supported success replies are accepted. Confirm the new version on the board after it reboots. A failed or missing acknowledgment may mean the board rebooted before replying. Check it before retrying. This protocol cannot query the remote chip, revision or available space. It differs from ArduinoOTA, ESPHome’s native OTA and bespoke APIs.
 
 ## Troubleshooting
 
-- **No port** — check Device Manager, the cable and the manufacturer's driver for your USB bridge (CP210x, CH340, FTDI or Espressif USB CDC/Serial-JTAG). Windows may also list Bluetooth COM ports. Choose the port that appears when you plug in the board.
-- **Cannot open** — close serial monitors and other programs using that port. Check the driver and reconnect.
-- **Cannot connect** — hold BOOT, tap RESET or EN, then retry while holding BOOT. Release it once connected. Native USB can re-enumerate with another COM number. Re-select it if needed.
-- **Write or verification error** — expand **Show log** for loader messages. Retry at 115200 with a short cable and stable power. After an interrupted write, reflash a known-good image before booting.
-- **Scope** — the serial stub path covers ESP32, S2, S3, C2, C3, C5, C6, H2 and ESP8266 through the bundled library. Other targets use the library's detection and stub selection. Metadata availability varies. Boards that prohibit RAM stubs, secure download workflows and encrypted image provisioning are outside v1.0.
+- **Missing port** — check the USB data cable and the CP210x, CH340, FTDI or native USB driver. Close other serial monitors.
+- **ESP sync failed** — hold BOOT, tap RESET, retry and release BOOT once connected. Native USB may change ports.
+- **Verification failed** — check power, baud and the cable. Recover over serial using known-good firmware.
+- **Wi-Fi failure** — check the local network permission, receiver path and device logs. Do not send an app image to a different chip.
 
-## Build
+## Build and test
 
-### macOS editions
-
-Choose **Apple Silicon (arm64)** for a Mac with an Apple M-series chip, or **Intel (x86_64)** for a Mac with an Intel processor. Both target macOS 12 Monterey or newer. Unzip the matching archive and drag **ESPFlash.app** into Applications. Both editions have the same bundle name, so install just the matching one.
-
-The native AppKit interface follows the system appearance. Select the serial port that appears when connecting the board, typically `cu.usbserial…`, `cu.usbmodem…` or `cu.SLAB_USBtoUART`. The app uses the macOS callout device under `/dev`. Close other serial monitors. If no port appears, check the data cable and whether the adapter requires a vendor driver for your Mac. The Windows Device Manager instructions above apply only to Windows.
-
-The Mac bundles are ad hoc signed. They have no Developer ID certificate or Apple notarization. Gatekeeper may block downloaded copies. For a locally built app, use the steps below. Both binaries were cross-compiled on Windows. The architecture, deployment target, system imports, code page and resource hashes, and ZIP permissions were checked. Launch, appearance, Gatekeeper acceptance and serial operation on real Macs remain untested.
-
-### Build on a Mac
-
-Install Xcode with the macOS SDK and CMake 3.22 or newer. Run these commands in the source directory using a current Apple Clang toolchain. The default build targets the current Mac architecture.
-
-```sh
-cmake -S . -B build-mac -DCMAKE_BUILD_TYPE=Release
-cmake --build build-mac --parallel
-ctest --test-dir build-mac --output-on-failure
-codesign --verify --strict --verbose=2 build-mac/ESPFlash.app
-open build-mac/ESPFlash.app
-```
-
-To target a specific processor, add `-DCMAKE_OSX_ARCHITECTURES=arm64` or `-DCMAKE_OSX_ARCHITECTURES=x86_64` when configuring a fresh build directory. Run tests on the matching host. The default Makefiles build signs locally using the system codesign tool. The simulated workflow test currently uses Windows file APIs. The parser and metadata tests are portable.
-
-The Mac UI is in `mac/main.mm`. The IOKit and termios serial adapter in `port/mac_port.mm` implements the Espressif callbacks. Both platforms share the C++ flash workflow and the original Espressif sources.
-
-
-### Windows with MSVC
-
-Use Visual Studio 2022 with current Desktop development with C++ tools, a Windows 10/11 SDK and CMake 3.22 or newer. Run in the source directory.
+Windows requires CMake 3.22+, a recent Windows SDK and Visual Studio 2022 with C++ desktop tools. Release uses /MT. The build translates the vendor’s GCC packed declarations in a build-only copy for cl.exe.
 
 ```powershell
 cmake -S . -B build -G "Visual Studio 17 2022" -A x64
@@ -82,11 +91,7 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-The executable is `build/Release/ESPFlash.exe`. Release uses the static MSVC CRT (/MT). For cl.exe the build translates GCC packed declarations into pragmas and byte types in a build-directory copy. Original vendor files stay intact. Visual Studio with LLVM can also use a separate build directory with `-T ClangCL`.
-
-### Windows with LLVM-MinGW
-
-Put LLVM-MinGW x86_64 UCRT, CMake and Ninja on PATH. The supplied binary was built with LLVM-MinGW 20250417 and Clang 20.1.3.
+The supplied Windows release was built with LLVM-MinGW 20250417, CMake and Ninja. MSVC was not run.
 
 ```powershell
 cmake -S . -B out -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_RC_COMPILER=windres
@@ -94,23 +99,20 @@ cmake --build out
 ctest --test-dir out --output-on-failure
 ```
 
-The result is `out/ESPFlash.exe`. C++ and threading support are linked statically. The remaining imports are Windows components. All library sources and stubs needed for the build are included. Set `-DBUILD_TESTING=OFF` to omit test executables.
+Mac builds need current Xcode command line tools and CMake. For a native build use the following commands. Add `-DCMAKE_OSX_ARCHITECTURES=arm64` or `-DCMAKE_OSX_ARCHITECTURES=x86_64` for a specific target.
 
-## Code and validation
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+codesign --verify --strict --verbose=2 build/ESPFlash.app
+```
 
-- `port/windows_port.cpp` implements SetupAPI enumeration, VID/PID handling, serial configuration, DTR/RTS reset, timed I/O and the esp_loader_io.h callback table.
-- `src/backend.cpp` runs detection and programming. `src/core.hpp` holds parsing, metadata, job and event types. `src/main.cpp` owns the window. `src/future.hpp` declares interfaces only for v1.2 Wi-Fi OTA and v2.0 GitHub release fetching.
-- `tests/core.cpp` covers port names, offsets and metadata. `tests/workflow.cpp` uses a simulated loader to exercise file loading, capacity checks, device identity, baud, erase order, padding and verification failures.
-- Both suites passed on LLVM-MinGW. Startup, COM enumeration, panels, About and shutdown were checked on Windows. MSVC compilation and physical board operations remain unverified. Before distribution, test auto-reset, manual BOOT, Detect, writing and MD5 on representative UART and native USB boards with disposable test firmware. Test full erase only on a board whose contents can be discarded.
+## Protocol reference and license
 
-## Licensing
+Original ESPFlash code © 2026 Omar Ghazala, [MIT](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for esp-serial-flasher, its bundled stubs, picojson, miniz and Windows toolchain notices.
 
-Original ESPFlash code is [MIT licensed](LICENSE). Copyright (c) 2026 Omar Ghazala.
-
-See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for Espressif's Apache-2.0 esp-serial-flasher 2.2.0, the Apache-2.0 OR MIT esp-flasher-stub 2.1.0 binaries and toolchain notices. **About** embeds the notices and license texts.
-
-## Protocol Reference
-
-[espressif/esptool](https://github.com/espressif/esptool) is a behavioral and protocol reference only. No esptool GPL source or executables were added. Protocol operations use the supplied Espressif C library.
-
-
+- [ESP image format](https://docs.espressif.com/projects/esptool/en/latest/esp32/advanced-topics/firmware-image-format.html) and [ESP-IDF image declarations](https://github.com/espressif/esp-idf/blob/master/components/bootloader_support/include/esp_app_format.h). esptool is a behavioral reference only.
+- [STM32 USART bootloader protocol AN3155](https://www.st.com/resource/en/application_note/an3155-usart-protocol-used-in-the-stm32-bootloader-stmicroelectronics.pdf)
+- [Arduino AVR board definitions](https://github.com/arduino/ArduinoCore-avr/blob/master/boards.txt)
+- [GitHub Releases API](https://docs.github.com/en/rest/releases/releases)
