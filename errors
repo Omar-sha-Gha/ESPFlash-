@@ -1,0 +1,13 @@
+[0/1] Re-running CMake...
+-- Configuring done (0.2s)
+-- Generating done (0.1s)
+-- Build files have been written to: C:/Users/s/Documents/Codex/2026-12-24/you-are-building-v1-0-of/work/build
+[1/10] Building CXX object CMakeFiles/core_tests.dir/tests/core.cpp.obj
+[2/10] Linking CXX executable core_tests.exe
+[3/10] Building CXX object CMakeFiles/ESPFlash.dir/src/backend.cpp.obj
+[4/10] Building CXX object CMakeFiles/workflow_tests.dir/src/backend.cpp.obj
+[5/10] Building CXX object CMakeFiles/workflow_tests.dir/tests/workflow.cpp.obj
+[6/10] Linking CXX executable workflow_tests.exe
+[7/10] Building CXX object CMakeFiles/ESPFlash.dir/port/windows_port.cpp.obj
+[8/10] Building CXX object CMakeFiles/ESPFlash.dir/src/main.cpp.obj
+[9/10] Linking CXX executable ESPFlash.exe
