@@ -1,0 +1,322 @@
+ Add-Type -AssemblyName System.Drawing
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public class Ui {
+[DllImport("user32.dll")]public static extern bool PostMessage(IntPtr h,int m,int w,int l);
+[DllImport("user32.dll")]public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr dpi);
+[DllImport("user32.dll")]public static extern bool ShowWindow(IntPtr h,int show);
+[DllImport("user32.dll",EntryPoint="SendMessageW")]public static extern IntPtr Print(IntPtr h,int m,IntPtr dc,int f);
+[DllImport("user32.dll")]public static extern IntPtr FindWindow(string cls,string name);
+[DllImport("user32.dll")]public static extern IntPtr SendMessage(IntPtr h,int m,int w,int l);
+[DllImport("user32.dll")]public static extern IntPtr GetDlgItem(IntPtr h,int i);
+[DllImport("user32.dll")]public static extern bool PrintWindow(IntPtr h,IntPtr dc,int f);
+[DllImport("user32.dll")]public static extern bool GetWindowRect(IntPtr h,out System.Drawing.Rectangle rect);
+}
+"@
+[Ui]::SetThreadDpiAwarenessContext(-4)
+$p=Start-Process work/build/ESPFlash.exe -WindowStyle Hidden -PassThru
+Start-Sleep -Milliseconds 900
+$h=[Ui]::FindWindow('ESPFlashWindow','ESPFlash')
+if(!$h.ToInt64()){throw "Startup failure $($p.ExitCode)"}
+try {
+[Ui]::SendMessage([Ui]::GetDlgItem($h,10),326,0,0)
+
+[Ui]::ShowWindow($h,4);Start-Sleep -Milliseconds 350
+$r=New-Object Drawing.Rectangle
+[Ui]::GetWindowRect($h,[ref]$r)
+$b=New-Object Drawing.Bitmap ($r.Width-$r.X),($r.Height-$r.Y)
+$g=[Drawing.Graphics]::FromImage($b)
+$d=$g.GetHdc()
+[Ui]::PrintWindow($h,$d,2)
+$g.ReleaseHdc($d);$g.Dispose()
+$b.Save("$pwd/work/check.png");$b.Dispose()
+[Ui]::PostMessage($h,273,21,0)
+Start-Sleep -Milliseconds 400
+$dlg=[Ui]::FindWindow("#32770","About ESPFlash")
+$length=[Ui]::SendMessage([Ui]::GetDlgItem($dlg,200),14,0,0)
+"About characters $length"
+[Ui]::SendMessage($dlg,273,1,0)
+} finally {[Ui]::SendMessage($h,16,0,0)}
+$p.WaitForExit(3000)
+$p.ExitCode
+
+
+[1/47] Building C object flasher/CMakeFiles/flasher.dir/src/stubs/esp_stub_esp8266.c.obj
+[2/47] Building C object flasher/CMakeFiles/flasher.dir/src/stubs/esp_stub_bundled.c.obj
+[3/47] Building C object flasher/CMakeFiles/flasher.dir/src/md5_hash.c.obj
+[4/47] Building C object flasher/CMakeFiles/flasher.dir/src/esp_loader_security.c.obj
+[5/47] Building C object flasher/CMakeFiles/flasher.dir/src/esp_targets.c.obj
+[6/47] Building C object flasher/CMakeFiles/flasher.dir/src/stubs/esp_stub_esp32.c.obj
+[7/47] Building C object flasher/CMakeFiles/flasher.dir/src/stubs/esp_stub_esp32s2.c.obj
+[8/47] Building C object flasher/CMakeFiles/flasher.dir/src/stubs/esp_stub_esp32c3.c.obj
+[9/47] Building C object flasher/CMakeFiles/flasher.dir/src/stubs/esp_stub_esp32s3.c.obj
+[10/47] Building C object flasher/CMakeFiles/flasher.dir/src/stubs/esp_stub_esp32c2.c.obj
+[11/47] Building C object flasher/CMakeFiles/flasher.dir/src/stubs/esp_stub_esp32c5.c.obj
+[12/47] Building C object flasher/CMakeFiles/flasher.dir/src/stubs/esp_stub_esp32h2.c.obj
+[13/47] Building C object flasher/CMakeFiles/flasher.dir/src/stubs/esp_stub_esp32h21.c.obj
+[14/47] Building C object flasher/CMakeFiles/flasher.dir/src/esp_loader.c.obj
+[15/47] Building C object flasher/CMakeFiles/flasher.dir/src/stubs/esp_stub_esp32c6.c.obj
+[16/47] Building C object flasher/CMakeFiles/flasher.dir/src/stubs/esp_stub_esp32p4.c.obj
+[17/47] Building C object flasher/CMakeFiles/flasher.dir/src/stubs/esp_stub_esp32p4rev1.c.obj
+[18/47] Building C object flasher/CMakeFiles/flasher.dir/src/stubs/esp_stub_esp32c61.c.obj
+[19/47] Building C object flasher/CMakeFiles/flasher.dir/src/stubs/esp_stub_esp32s31.c.obj
+[20/47] Building C object flasher/CMakeFiles/flasher.dir/src/stubs/esp_stub_esp32h4.c.obj
+[21/47] Building C object flasher/CMakeFiles/flasher.dir/src/protocol_uart.c.obj
+[22/47] Building C object flasher/CMakeFiles/flasher.dir/src/protocol_serial.c.obj
+[23/47] Building C object flasher/CMakeFiles/flasher.dir/src/slip.c.obj
+[24/47] Building C object flasher/CMakeFiles/flasher.dir/src/protocol_spi.c.obj
+[25/47] Building C object flasher/CMakeFiles/flasher.dir/src/esp_loader_efuse.c.obj
+[26/47] Building C object flasher/CMakeFiles/flasher.dir/src/esp_loader_efuse_chips.c.obj
+[27/47] Building C object flasher/CMakeFiles/flasher.dir/src/protocol_sdio.c.obj
+[28/47] Building C object flasher/CMakeFiles/flasher.dir/src/esp_loader_efuse_coding.c.obj
+[29/47] Building C object flasher/CMakeFiles/flasher.dir/src/esp_loader_efuse_utility.c.obj
+[30/47] Building C object flasher/CMakeFiles/flasher.dir/src/efuse/esp32/esp_loader_efuse_table.c.obj
+[31/47] Building C object flasher/CMakeFiles/flasher.dir/src/efuse/esp32c2/esp_loader_efuse_table.c.obj
+[32/47] Building C object flasher/CMakeFiles/flasher.dir/src/esp_loader_efuse_keys.c.obj
+[33/47] Building C object flasher/CMakeFiles/flasher.dir/src/efuse/esp32c3/esp_loader_efuse_table.c.obj
+[34/47] Building C object flasher/CMakeFiles/flasher.dir/src/efuse/esp_loader_efuse_field_info.c.obj
+[35/47] Building C object flasher/CMakeFiles/flasher.dir/src/efuse/esp32c6/esp_loader_efuse_table.c.obj
+[36/47] Building C object flasher/CMakeFiles/flasher.dir/src/efuse/esp32c5/esp_loader_efuse_table.c.obj
+[37/47] Building C object flasher/CMakeFiles/flasher.dir/src/esp_loader_efuse_burn.c.obj
+[38/47] Building C object flasher/CMakeFiles/flasher.dir/src/efuse/esp32h2/esp_loader_efuse_table_v0.0_v1.1.c.obj
+[39/47] Building C object flasher/CMakeFiles/flasher.dir/src/efuse/esp32c61/esp_loader_efuse_table.c.obj
+[40/47] Building C object flasher/CMakeFiles/flasher.dir/src/efuse/esp32h2/esp_loader_efuse_table.c.obj
+[41/47] Building C object flasher/CMakeFiles/flasher.dir/src/efuse/esp32p4/esp_loader_efuse_table.c.obj
+[42/47] Building C object flasher/CMakeFiles/flasher.dir/src/efuse/esp32s2/esp_loader_efuse_table.c.obj
+[43/47] Building C object flasher/CMakeFiles/flasher.dir/src/efuse/esp32p4/esp_loader_efuse_table_rev1.c.obj
+[44/47] Building C object flasher/CMakeFiles/flasher.dir/src/efuse/esp32s3/esp_loader_efuse_table.c.obj
+[45/47] Linking C static library flasher\libflasher.a
+[46/47] Building CXX object CMakeFiles/core_tests.dir/tests/core.cpp.obj
+[47/47] Linking CXX executable core_tests.exe
+
+import subprocess as sp,pathlib as p,concurrent.futures as cf,sys,os
+P=p.Path
+work=P('work').resolve()
+os.chdir('outputs/ESPFlash')
+sdk=(work/'MacOSX14.5.sdk').as_posix()
+bin=next(work.glob('llvm-mingw-*'))/'bin'
+defs=next(s for s in (work/'build/build.ninja').read_text().splitlines() if s.startswith('  DEFINES = ') and 'SERIAL_FLASHER' in s)
+flags=['-Os','-DNDEBUG','-isysroot',sdk,'-Ivendor/flasher/include','-Ivendor/flasher/private_include','-Isrc','-Iport','-Imac']+[x for x in defs.split() if x.startswith('-DSERIAL_')]
+def build(arch):
+ d=work/arch
+ d.mkdir(exist_ok=True)
+ def compile(f):
+  o=d/('_'.join(f.parts[-2:])+'.o')
+  if o.exists() and o.stat().st_mtime>f.stat().st_mtime and (f.suffix=='.c' or 'all' not in sys.argv):return o
+  args=['-std=c17'] if f.suffix=='.c' else ['-std=c++20']
+  if f.suffix=='.mm':args+=['-fobjc-arc','-fblocks']
+  sp.run([bin/'clang-20.exe','-target',arch+'-apple-macos12',*flags,*args,'-c',f.as_posix(),'-o',o],check=True)
+  return o
+ sources=list(P('vendor/flasher/src').rglob('*.c'))+[P('src/backend.cpp'),P('port/mac_port.mm')]
+ if P('mac/main.mm').exists():sources.append(P('mac/main.mm'))
+ with cf.ThreadPoolExecutor(4) as pool:objs=list(pool.map(compile,sources))
+ if len(sources)<47:return
+ sp.run([bin/'ld.lld.exe','-flavor','darwin','-arch',arch,'-platform_version','macos','12.0','14.5','-syslibroot',sdk,'-dead_strip','-o',d/'ESPFlash',*objs,'-framework','UniformTypeIdentifiers','-framework','AppKit','-framework','Foundation','-framework','IOKit','-framework','CoreFoundation','-lSystem','-lc++','-lobjc'],check=True)
+with cf.ThreadPoolExecutor(2) as ex:list(ex.map(build,['x86_64','arm64']))
+
+
+
+
+[0/1] Re-running CMake...
+-- Configuring done (0.2s)
+-- Generating done (0.1s)
+-- Build files have been written to: C:/Users/s/Documents/Codex/2026-12-24/you-are-building-v1-0-of/work/build
+[1/10] Building CXX object CMakeFiles/core_tests.dir/tests/core.cpp.obj
+[2/10] Linking CXX executable core_tests.exe
+[3/10] Building CXX object CMakeFiles/ESPFlash.dir/src/backend.cpp.obj
+[4/10] Building CXX object CMakeFiles/workflow_tests.dir/src/backend.cpp.obj
+[5/10] Building CXX object CMakeFiles/workflow_tests.dir/tests/workflow.cpp.obj
+[6/10] Linking CXX executable workflow_tests.exe
+[7/10] Building CXX object CMakeFiles/ESPFlash.dir/port/windows_port.cpp.obj
+[8/10] Building CXX object CMakeFiles/ESPFlash.dir/src/main.cpp.obj
+[9/10] Linking CXX executable ESPFlash.exe
+
+from pathlib import Path
+import struct
+def chunk(name,data):return name.encode()+struct.pack('>I',len(data)+8)+data
+items={'icp4':16,'icp5':32,'icp6':64,'ic07':128,'ic08':256,'ic09':512,'ic10':1024,'ic11':32,'ic12':64,'ic13':256,'ic14':512}
+Path('outputs/ESPFlash/mac/ESPFlash.icns').write_bytes(chunk('icns',b''.join(chunk(k,Path(f'work/{v}.png').read_bytes()) for k,v in items.items())))
+
+Add-Type -AssemblyName System.Drawing
+$b=New-Object Drawing.Bitmap 64,64
+$g=[Drawing.Graphics]::FromImage($b)
+$g.SmoothingMode='AntiAlias'
+$blue=[Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(23,93,205))
+foreach($x in 0,40){foreach($y in 0,40){$g.FillEllipse($blue,$x,$y,24,24)}}
+$g.FillRectangle($blue,0,12,64,40)
+$g.FillRectangle($blue,12,0,40,64)
+foreach($y in 16,29,42){$g.FillRectangle([Drawing.Brushes]::White,12,$y,40,6)}
+$stream=[IO.MemoryStream]::new()
+$b.Save($stream,[Drawing.Imaging.ImageFormat]::Png)
+$w=[IO.BinaryWriter]::new([IO.File]::Create("$pwd/app.ico"))
+$w.Write([byte[]](0,0,1,0,1,0,64,64,0,0,1,0,32,0))
+$w.Write([int]$stream.Length);$w.Write([int]22);$w.Write($stream.ToArray());$w.Close()
+$g.Dispose();$b.Dispose();$blue.Dispose()
+
+Add-Type -AssemblyName System.Drawing
+foreach($size in 16,32,64,128,256,512,1024){
+$b=New-Object Drawing.Bitmap $size,$size
+$g=[Drawing.Graphics]::FromImage($b)
+$g.SmoothingMode='AntiAlias'
+$g.ScaleTransform(($size/128),($size/128))
+$blue=[Drawing.Drawing2D.LinearGradientBrush]::new([Drawing.Point]::new(0,10),[Drawing.Point]::new(0,118),[Drawing.Color]::FromArgb(48,137,250),[Drawing.Color]::FromArgb(14,73,190))
+$shape=[Drawing.Drawing2D.GraphicsPath]::new()
+$shape.AddArc(11,11,48,48,180,90)
+$shape.AddArc(69,11,48,48,270,90)
+$shape.AddArc(69,69,48,48,0,90)
+$shape.AddArc(11,69,48,48,90,90)
+$shape.CloseFigure()
+$g.FillPath($blue,$shape)
+$pen=[Drawing.Pen]::new([Drawing.Color]::White,10)
+$pen.StartCap='Round';$pen.EndCap='Round'
+foreach($y in 43,64,85){$g.DrawLine($pen,36,$y,92,$y)}
+$b.Save("$pwd/work/$size.png",[Drawing.Imaging.ImageFormat]::Png)
+$g.Dispose();$b.Dispose();$blue.Dispose();$shape.Dispose();$pen.Dispose()
+}
+
+from pathlib import Path
+from shutil import copyfile
+import subprocess as sp,plistlib,struct,zipfile,hashlib,os
+work=Path('work')
+sign=next(work.glob('apple*/rcodesign.exe'))
+src=Path('outputs/ESPFlash')
+for cpu,suffix,num in [('arm64','Apple-Silicon',0x100000c),('x86_64','Intel',0x1000007)]:
+ base=work/cpu
+ app=base/'ESPFlash.app'
+ contents=app/'Contents'
+ binary=contents/'MacOS/ESPFlash'
+ res=contents/'Resources'
+ res.mkdir(parents=True,exist_ok=True)
+ binary.parent.mkdir(exist_ok=True)
+ copyfile(base/'ESPFlash',binary)
+ copyfile(src/'mac/Info.plist',contents/'Info.plist')
+ for name in ['THIRD_PARTY_NOTICES.md','LICENSE','mac/ESPFlash.icns','vendor/flasher/LICENSE']:
+  copyfile(src/name,res/('Apache-2.0.txt' if name.startswith('vendor') else Path(name).name))
+ sp.run([sign,'sign',app],check=True)
+ from validate import validate
+ validate(binary,contents)
+ hashes=plistlib.loads((contents/'_CodeSignature/CodeResources').read_bytes())['files2']
+ for f in res.iterdir():
+  key='Resources/'+f.name
+  assert hashes[key]['hash2']==hashlib.sha256(f.read_bytes()).digest(),key
+ archive=Path('outputs')/f'ESPFlash-1.0-macOS-{suffix}.zip'
+ with zipfile.ZipFile(archive,'w',compression=8) as z:
+  for f in app.rglob('*'):
+   if not f.is_file():continue
+   info=zipfile.ZipInfo.from_file(f,f.relative_to(base).as_posix())
+   info.create_system=3
+   info.external_attr=(0o100755 if f==binary else 0o100644)<<16
+   z.writestr(info,f.read_bytes(),compress_type=8)
+ with zipfile.ZipFile(archive) as z:
+  assert z.testzip()==None
+  plist=plistlib.loads(z.read('ESPFlash.app/Contents/Info.plist'))
+  path='ESPFlash.app/Contents/MacOS/'+plist['CFBundleExecutable']
+  assert z.getinfo(path).external_attr>>16==0o100755
+  assert struct.unpack('<IIII',z.read(path)[:16])[1::2]==(num,2)
+  assert z.read(path)==binary.read_bytes()
+ print(archive,archive.stat().st_size)
+
+
+
+Add-Type -AssemblyName System.Drawing
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public class Ui {
+[DllImport("user32.dll")]public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr dpi);
+[DllImport("user32.dll")]public static extern bool ShowWindow(IntPtr h,int show);
+[DllImport("user32.dll",EntryPoint="SendMessageW")]public static extern IntPtr Print(IntPtr h,int m,IntPtr dc,int f);
+[DllImport("user32.dll")]public static extern IntPtr FindWindow(string cls,string name);
+[DllImport("user32.dll")]public static extern IntPtr SendMessage(IntPtr h,int m,int w,int l);
+[DllImport("user32.dll")]public static extern IntPtr GetDlgItem(IntPtr h,int i);
+[DllImport("user32.dll")]public static extern bool PrintWindow(IntPtr h,IntPtr dc,int f);
+[DllImport("user32.dll")]public static extern bool GetWindowRect(IntPtr h,out System.Drawing.Rectangle rect);
+}
+"@
+[Ui]::SetThreadDpiAwarenessContext(-4)
+$p=Start-Process work/build/ESPFlash.exe -WindowStyle Hidden -PassThru
+Start-Sleep -Milliseconds 900
+$h=[Ui]::FindWindow('ESPFlashWindow','ESPFlash')
+if(!$h.ToInt64()){throw "Startup failure $($p.ExitCode)"}
+try {
+[Ui]::SendMessage([Ui]::GetDlgItem($h,10),326,0,0)
+foreach($i in 14,19){[Ui]::SendMessage($h,273,$i,0)}
+[Ui]::ShowWindow($h,4);Start-Sleep -Milliseconds 350
+$r=New-Object Drawing.Rectangle
+[Ui]::GetWindowRect($h,[ref]$r)
+$b=New-Object Drawing.Bitmap ($r.Width-$r.X),($r.Height-$r.Y)
+$g=[Drawing.Graphics]::FromImage($b)
+$d=$g.GetHdc()
+[Ui]::PrintWindow($h,$d,2)
+$g.ReleaseHdc($d);$g.Dispose()
+$b.Save("$pwd/work/check.png");$b.Dispose()
+} finally {[Ui]::SendMessage($h,16,0,0)}
+$p.WaitForExit(3000)
+$p.ExitCode
+
+import struct,hashlib
+def validate(binary,contents):
+ b=binary.read_bytes()
+ p=32
+ for i in range(struct.unpack_from('<I',b,16)[0]):
+  cmd,size=struct.unpack_from('<II',b,p)
+  if cmd==29:offset,limit=struct.unpack_from('<II',b,p+8)
+  p+=size
+ sig=b[offset:offset+limit]
+ magic,size,count=struct.unpack_from('>III',sig)
+ assert magic==0xfade0cc0 and size<=limit
+ slots={}
+ for i in range(count):
+  key,pos=struct.unpack_from('>II',sig,12+i*8)
+  n=struct.unpack_from('>I',sig,pos+4)[0]
+  slots[key]=sig[pos:pos+n]
+ cd=slots[0]
+ magic,size,ver,flags,h,ident,n,blocks,total,hs,kind,platform,shift=struct.unpack_from('>9I4B',cd)
+ assert magic==0xfade0c02 and flags&2 and total==offset and hs==32 and kind==2 and n==3
+ page=1<<shift
+ special=[(contents/'Info.plist').read_bytes(),slots[2],(contents/'_CodeSignature/CodeResources').read_bytes()]
+ for i,data in enumerate(special,1):assert hashlib.sha256(data).digest()==cd[h-i*hs:h-(i-1)*hs]
+ assert blocks==(total+page-1)//page
+ for i in range(blocks):
+  assert hashlib.sha256(b[i*page:min((i+1)*page,total)]).digest()==cd[h+i*hs:h+(i+1)*hs]
+ print('Validated ad hoc CodeDirectory,',blocks,'code pages and all special slots')
+
+[0/1] Re-running CMake...
+-- Configuring done (0.4s)
+-- Generating done (0.1s)
+-- Build files have been written to: C:/Users/s/Documents/Codex/2026-12-24/you-are-building-v1-0-of/work/build
+[1/10] Building CXX object CMakeFiles/core_tests.dir/tests/core.cpp.obj
+[2/10] Building CXX object CMakeFiles/ESPFlash.dir/src/backend.cpp.obj
+[3/10] Building CXX object CMakeFiles/ESPFlash.dir/port/windows_port.cpp.obj
+[4/10] Linking CXX executable core_tests.exe
+[5/10] Building CXX object CMakeFiles/ESPFlash.dir/src/main.cpp.obj
+[6/10] Linking CXX executable ESPFlash.exe
+[7/10] Building CXX object CMakeFiles/workflow_tests.dir/tests/workflow.cpp.obj
+[8/10] Building CXX object CMakeFiles/workflow_tests.dir/src/backend.cpp.obj
+[9/10] Linking CXX executable workflow_tests.exe
+
+## macOS editions
+
+Choose **Apple Silicon (arm64)** for a Mac with an Apple M-series chip, or **Intel (x86_64)** for a Mac with an Intel processor. Both target macOS 12 Monterey or newer. Unzip the matching archive and drag **ESPFlash.app** into Applications. Both editions have the same bundle name, so install just the matching one.
+
+The native AppKit interface follows the system appearance. Select the serial port that appears when connecting the board, typically `cu.usbserial…`, `cu.usbmodem…` or `cu.SLAB_USBtoUART`. The app uses the macOS callout device under `/dev`. Close other serial monitors. If no port appears, check the data cable and whether the adapter requires a vendor driver for your Mac. The Windows Device Manager instructions below apply only to Windows.
+
+The Mac bundles are ad hoc signed. They have no Developer ID certificate or Apple notarization. Gatekeeper may block downloaded copies. For a locally built app, use the steps below. Both binaries were cross-compiled on Windows. The architecture, deployment target, system imports, code page and resource hashes, and ZIP permissions were checked. Launch, appearance, Gatekeeper acceptance and serial operation on real Macs remain untested.
+
+### Build on a Mac
+
+Install Xcode with the macOS SDK and CMake 3.22 or newer. Run these commands in the source directory using a current Apple Clang toolchain. The default build targets the current Mac architecture.
+
+```sh
+cmake -S . -B build-mac -DCMAKE_BUILD_TYPE=Release
+cmake --build build-mac --parallel
+ctest --test-dir build-mac --output-on-failure
+codesign --verify --strict --verbose=2 build-mac/ESPFlash.app
+open build-mac/ESPFlash.app
+```
+
+To target a specific processor, add `-DCMAKE_OSX_ARCHITECTURES=arm64` or `-DCMAKE_OSX_ARCHITECTURES=x86_64` when configuring a fresh build directory. Run tests on the matching host. The default Makefiles build signs locally using the system codesign tool. The simulated workflow test currently uses Windows file APIs. The parser and metadata tests are portable.
+
+The Mac UI is in `mac/main.mm`. The IOKit and termios serial adapter in `port/mac_port.mm` implements the Espressif callbacks. Both platforms share the C++ flash workflow and the original Espressif sources.
+
